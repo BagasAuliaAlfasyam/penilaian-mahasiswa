@@ -1,0 +1,32 @@
+groups:
+  - name: support-engineer-alerts
+    rules:
+      - alert: BackendServiceDown
+        expr: up{job="fastapi_backend"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          team: support
+        annotations:
+          summary: "Backend service is down"
+          description: "Prometheus cannot scrape fastapi_backend for more than 30 seconds."
+
+      - alert: High5xxErrorRate
+        expr: sum(rate(http_requests_total{handler=~"/|/submit|/health|/docs|/metrics|/frontend-visit",status=~"5.."}[2m])) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          team: support
+        annotations:
+          summary: "5xx error rate is above threshold"
+          description: "5xx responses are above 0.05 req/s in the last 2 minutes."
+
+      - alert: FrontendVisitTrackingMissing
+        expr: increase(http_requests_total{handler="/frontend-visit",status=~"2.."}[10m]) == 0
+        for: 10m
+        labels:
+          severity: warning
+          team: support
+        annotations:
+          summary: "No frontend visit tracked"
+          description: "No /frontend-visit success requests were recorded for at least 10 minutes."
